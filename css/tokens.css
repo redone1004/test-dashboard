@@ -1,0 +1,70 @@
+/* 디자인 토큰 — 값은 디자인 캔버스 '디자인 토큰 · 공통 컴포넌트' 보드와 동일 */
+:root {
+  color-scheme: light;
+
+  --bg: #F3F5F9;
+  --surface: #FFFFFF;
+  --surface2: #F7F9FC;
+  --line: #DEE3EC;
+  --ink: #0E1A33;
+  --ink2: #46526B;
+  --ink3: #5F6B84;
+  --navy: #12294F;
+  --primary: #1B4BA8;
+  --on-primary: #FFFFFF;
+
+  /* 상태: 접수=gray, 대응중=blue, 완료보고=amber, 종결=green, 반려·긴급·기한초과=red */
+  --gray: #4A566E;   --gray-bg: #E9EDF4;
+  --blue: #1A4DB5;   --blue-bg: #E7EFFD;
+  --amber: #85500A;  --amber-bg: #FFF1D1;
+  --green: #17693A;  --green-bg: #E1F3E8;
+  --red: #B3261E;    --red-bg: #FDEBE9;
+
+  --font: 'Pretendard', 'Noto Sans KR', -apple-system, 'Apple SD Gothic Neo', sans-serif;
+
+  /* 타입 */
+  --fs-title: 22px;
+  --fs-section: 17px;
+  --fs-body-lg: 16px;
+  --fs-body: 15px;
+  --fs-caption: 14px;
+  --fs-badge: 13px;
+  --lh-long: 1.7;
+
+  /* 8pt 그리드(4 보조) */
+  --sp-xs: 4px;
+  --sp-sm: 8px;
+  --sp-md: 12px;
+  --sp-lg: 16px;
+  --sp-xl: 24px;
+  --sp-2xl: 32px;
+  --sp-3xl: 48px;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-pill: 999px;
+  --touch: 44px;
+  --field: 48px;
+  --cta: 52px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0B1220;
+  --surface: #121C30;
+  --surface2: #16233B;
+  --line: #26344F;
+  --ink: #E8EDF7;
+  --ink2: #B4BFD3;
+  --ink3: #93A0B8;
+  --navy: #9DBBFF;
+  --primary: #7FA6FF;
+  --on-primary: #0B1220;
+
+  --gray: #B4BFD3;   --gray-bg: #1F2B42;
+  --blue: #8FB1FF;   --blue-bg: #17284A;
+  --amber: #FFC56B;  --amber-bg: #3A2A0C;
+  --green: #7DDBA0;  --green-bg: #14301F;
+  --red: #FF8A80;    --red-bg: #3A1A1A;
+}
