@@ -1,4 +1,4 @@
-/* 지적 등록 */
+/* 부탁 등록 */
 FC.screens.new = (() => {
   const { store, ui, icon, esc } = FC;
   const PRIORITIES = ['긴급', '보통', '낮음'];
@@ -16,14 +16,14 @@ FC.screens.new = (() => {
   const submitBar = (f) => {
     const r = store.formRequirements(f);
     const above = `<div class="submit-status">
-      ${ui.ProgressBar({ done: r.done, total: r.total, label: `필수 항목 ${r.done}/${r.total}` })}
+      ${ui.ProgressBar({ done: r.done, total: r.total, label: `입력 ${r.done}/${r.total}` })}
       ${r.ready ? '' : `<div class="submit-status__missing">남은 항목: ${r.missing.join(', ')}</div>`}
     </div>`;
     const row = store.state.busy
-      ? '<button type="button" class="btn" disabled>등록 중…</button>'
+      ? '<button type="button" class="btn" disabled>보내는 중…</button>'
       : r.ready
-        ? `<button type="button" class="btn btn--primary" data-action="create" data-key="create">${icon('plus', 20, 2)}지적 등록</button>`
-        : `<button type="button" class="btn" disabled>${icon('lock', 20, 2)}필수 항목을 입력해 주세요</button>`;
+        ? `<button type="button" class="btn btn--primary" data-action="create" data-key="create">${icon('plus', 20, 2)}부탁하기</button>`
+        : `<button type="button" class="btn" disabled>${icon('lock', 20, 2)}빈 칸을 채워 주세요</button>`;
     return ui.BottomCtaBar({ above, row });
   };
 
@@ -32,27 +32,22 @@ FC.screens.new = (() => {
     return `
       <header class="header">
         <a class="icon-btn" href="#/list" aria-label="닫기">${icon('close')}</a>
-        <h1 class="header__title header__title--center" tabindex="-1">지적 등록</h1>
+        <h1 class="header__title header__title--center" tabindex="-1">부탁하기</h1>
         <span class="icon-btn" aria-hidden="true"></span>
       </header>
       <div class="body body--form">
+        <div class="new-hero">${FC.mascot('chiikawa', 56)}<p>누구에게 뭘 부탁할까요?</p></div>
         ${section('기본 정보', `
           ${ui.TextField({ id: 'title', label: '제목', value: f.title, attrs: 'maxlength="100"' })}
-          ${ui.TextField({ id: 'site', label: '현장', value: f.site, attrs: 'maxlength="100"' })}
-          ${ui.TextField({ id: 'loc', label: '위치', value: f.loc, attrs: 'maxlength="100"' })}
-          ${ui.TextField({ id: 'who', label: '지적자', value: f.who, attrs: 'maxlength="50"' })}
+          ${ui.TextField({ id: 'who', label: '요청자', value: f.who, attrs: 'maxlength="50"' })}
           ${ui.TextField({ id: 'due', label: '처리 기한', type: 'date', value: f.due })}`, true)}
-        ${section('공종', chips(FC.TRADES, f.trade, 'trade', '공종'), true)}
-        ${section('우선순위', chips(PRIORITIES, f.priority, 'priority', '우선순위'), true)}
-        ${section('지적 내용', ui.TextField({ id: 'desc', label: '지적 내용', hideLabel: true, multiline: true, value: f.desc, attrs: 'maxlength="1000"' }), true)}
-        ${section('관련 도면', `<div class="drawing-fields">
-          ${ui.TextField({ id: 'drawNo', label: '도면 번호', value: f.drawNo, attrs: 'maxlength="40"' })}
-          ${ui.TextField({ id: 'rev', label: 'Rev', value: f.rev, attrs: 'maxlength="10"' })}
-        </div>`)}
-        ${section('현장 사진', `
+        ${section('받는 사람', chips(FC.TRADES, f.trade, 'trade', '받는 사람'), true)}
+        ${section('급한 정도', chips(PRIORITIES, f.priority, 'priority', '급한 정도'), true)}
+        ${section('부탁 내용', ui.TextField({ id: 'desc', label: '부탁 내용', hideLabel: true, multiline: true, value: f.desc, attrs: 'maxlength="1000"' }), true)}
+        ${section('사진', `
           <div class="shots">
-            ${f.photos.map((src, i) => `<div class="shot"><img src="${esc(src)}" alt="현장 사진 ${i + 1}">
-              <button type="button" class="shot__remove" data-action="removePhoto" data-value="${i}" aria-label="현장 사진 ${i + 1} 삭제"><span>${icon('close', 16, 2)}</span></button></div>`).join('')}
+            ${f.photos.map((src, i) => `<div class="shot"><img src="${esc(src)}" alt="사진 ${i + 1}">
+              <button type="button" class="shot__remove" data-action="removePhoto" data-value="${i}" aria-label="사진 ${i + 1} 삭제"><span>${icon('close', 16, 2)}</span></button></div>`).join('')}
             ${f.photos.length < MAX_PHOTOS ? `<div class="shot"><button type="button" class="shot__add" data-action="pick" data-key="pick-site">${icon('camera', 26)}<span>사진 추가 (${f.photos.length}/${MAX_PHOTOS})</span></button></div>` : ''}
           </div>
           <input type="file" id="pick-site" data-field="photos" accept="image/*" hidden>`)}
@@ -89,5 +84,5 @@ FC.screens.new = (() => {
     },
   };
 
-  return { title: '지적 등록', view, actions, onInput };
+  return { title: '부탁하기', view, actions, onInput };
 })();

@@ -1,26 +1,29 @@
-/* 디자인 토큰 — 값은 디자인 캔버스 '디자인 토큰 · 공통 컴포넌트' 보드와 동일 */
+/* 디자인 토큰 — 치이카와 느낌의 파스텔 핑크 · 하늘색 */
 :root {
   color-scheme: light;
 
-  --bg: #F3F5F9;
+  --bg: #FFF3F7;
   --surface: #FFFFFF;
-  --surface2: #F7F9FC;
-  --line: #DEE3EC;
-  --ink: #0E1A33;
-  --ink2: #46526B;
-  --ink3: #5F6B84;
-  --navy: #12294F;
-  --primary: #1B4BA8;
+  --surface2: #FFF8FB;
+  --line: #F5D3DE;
+  --ink: #4A3440;
+  --ink2: #6B5560;
+  --ink3: #85707A;
+  --navy: #C2467A;      /* 주요 버튼 · 선택된 칩 (핑크) */
+  --primary: #C2467A;
   --on-primary: #FFFFFF;
+  --sky: #DDF0FD;       /* 하치와레 하늘색 */
+  --butter: #FFF3B0;    /* 우사기 노랑 */
 
-  /* 상태: 접수=gray, 대응중=blue, 완료보고=amber, 종결=green, 반려·긴급·기한초과=red */
-  --gray: #4A566E;   --gray-bg: #E9EDF4;
-  --blue: #1A4DB5;   --blue-bg: #E7EFFD;
-  --amber: #85500A;  --amber-bg: #FFF1D1;
-  --green: #17693A;  --green-bg: #E1F3E8;
-  --red: #B3261E;    --red-bg: #FDEBE9;
+  /* 상태: 부탁함=라벤더, 하는 중=하늘, 다 했어요=노랑, 확인 완료=초록, 다시 부탁·급해요·기한초과=빨강 */
+  --gray: #6A5A82;   --gray-bg: #F0EAF8;
+  --blue: #2A68AE;   --blue-bg: #E0F0FD;
+  --amber: #85500A;  --amber-bg: #FFF1BF;
+  --green: #21704A;  --green-bg: #E1F5E8;
+  --red: #BD2B3B;    --red-bg: #FFE5EA;
 
   --font: 'Pretendard', 'Noto Sans KR', -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  --font-display: 'Jua', 'Pretendard', 'Noto Sans KR', sans-serif;
 
   /* 타입 */
   --fs-title: 22px;
@@ -40,8 +43,8 @@
   --sp-2xl: 32px;
   --sp-3xl: 48px;
 
-  --radius-sm: 8px;
-  --radius: 12px;
+  --radius-sm: 12px;
+  --radius: 18px;
   --radius-pill: 999px;
   --touch: 44px;
   --field: 48px;
@@ -51,20 +54,22 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0B1220;
-  --surface: #121C30;
-  --surface2: #16233B;
-  --line: #26344F;
-  --ink: #E8EDF7;
-  --ink2: #B4BFD3;
-  --ink3: #93A0B8;
-  --navy: #9DBBFF;
-  --primary: #7FA6FF;
-  --on-primary: #0B1220;
+  --bg: #2A1F27;
+  --surface: #36282F;
+  --surface2: #3D2E36;
+  --line: #5A4450;
+  --ink: #FBEAF0;
+  --ink2: #E2C8D2;
+  --ink3: #C4A6B3;
+  --navy: #FF9CC0;
+  --primary: #FF9CC0;
+  --on-primary: #2A1F27;
+  --sky: #243A4D;
+  --butter: #4A4120;
 
-  --gray: #B4BFD3;   --gray-bg: #1F2B42;
-  --blue: #8FB1FF;   --blue-bg: #17284A;
-  --amber: #FFC56B;  --amber-bg: #3A2A0C;
-  --green: #7DDBA0;  --green-bg: #14301F;
-  --red: #FF8A80;    --red-bg: #3A1A1A;
+  --gray: #D5C6EC;   --gray-bg: #3F3453;
+  --blue: #9CCBF0;   --blue-bg: #223A52;
+  --amber: #FFD772;  --amber-bg: #4A3B14;
+  --green: #8FE0AE;  --green-bg: #1E3E2B;
+  --red: #FF9AA6;    --red-bg: #4A2229;
 }

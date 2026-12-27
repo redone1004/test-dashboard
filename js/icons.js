@@ -35,6 +35,8 @@ FC.icon = (() => {
     lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',
     reset: 'M4 12a8 8 0 1 0 3-6.2 M4 4v4h4',
     pin: 'M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z M12 10h.01',
+    trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6',
+    shield: 'M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z M9 12l2 2 4-4',
   };
   return (name, size = 24, stroke = 1.75) =>
     `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[name]}"/></svg>`;

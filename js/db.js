@@ -70,5 +70,12 @@ FC.db = (() => {
     return Object.fromEntries(snap.docs.map((doc) => [doc.id, doc.data().src]));
   }
 
-  return { connect, createIssue, transition, addHistory, saveDraft, getPhotos };
+  /* 글과 딸린 사진을 함께 삭제 (관리자 모드 전용) */
+  async function deleteIssue(id) {
+    const photos = await fs.getDocs(fs.collection(db, ISSUES, id, 'photos'));
+    await Promise.all(photos.docs.map((p) => fs.deleteDoc(p.ref)));
+    await fs.deleteDoc(issueRef(id));
+  }
+
+  return { connect, createIssue, transition, addHistory, saveDraft, getPhotos, deleteIssue };
 })();

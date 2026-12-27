@@ -7,6 +7,11 @@ body {
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
 }
+/* 은은한 물방울 무늬 */
+.device {
+  background-image: radial-gradient(color-mix(in srgb, var(--navy) 9%, transparent) 2px, transparent 2.5px);
+  background-size: 22px 22px;
+}
 h1, h2, p { margin: 0; }
 button, input, textarea { font-family: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }

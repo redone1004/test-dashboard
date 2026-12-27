@@ -3,7 +3,8 @@ FC.app = (() => {
   const { store, screens } = FC;
   const root = document.getElementById('app');
   const toastEl = document.getElementById('toast');
-  const ROUTES = { list: 'list', new: 'new', issue: 'detail', report: 'report', done: 'done' };
+  const ROUTES = { list: 'list', new: 'new', issue: 'detail', report: 'report', done: 'done', mine: 'mine', alerts: 'alerts', me: 'me', role: 'role' };
+  const PLAIN = ['list', 'new', 'mine', 'alerts', 'me', 'role']; // id가 필요 없는 화면
   let current = null; // { name, id, screen }
   let toastTimer;
   let composing = false; // 한글 조합 중
@@ -13,7 +14,9 @@ FC.app = (() => {
     const [, page = 'list', id] = location.hash.split('/');
     const name = ROUTES[page];
     if (!name) return { redirect: '#/list' };
-    if (name === 'list' || name === 'new') return { name };
+    /* 역할을 고르기 전에는 역할 선택 화면만 보여줌 */
+    if (!FC.role.get() && name !== 'role') return { redirect: '#/role' };
+    if (PLAIN.includes(name)) return { name };
     /* 데이터가 오기 전에는 목록(불러오는 중)을 보여주고, 도착하면 원래 화면으로 전환 */
     if (!store.state.items) return { name: 'list' };
     const item = store.find(id);
@@ -73,7 +76,7 @@ FC.app = (() => {
     }
     current = { ...route, screen: screens[route.name] };
     paint();
-    document.title = `${current.screen.title} · 현장 지적 대응`;
+    document.title = `${current.screen.title} · 우리 가족 부탁함`;
     if (current.name === 'list') {
       restore({ top: store.state.list.scrollTop, chips: store.state.list.chipsLeft, gallery: 0 });
     }

@@ -18,7 +18,7 @@ FC.ui = (() => {
   /* 상태는 색 + 아이콘 + 라벨을 항상 함께 */
   const StatusBadge = (status) => {
     const s = STATUS[status];
-    return `<span class="badge tone-${s.tone}">${icon(s.icon, 14, 2)}${status}</span>`;
+    return `<span class="badge tone-${s.tone}">${icon(s.icon, 14, 2)}${FC.statusLabel(status)}</span>`;
   };
 
   const PriorityLabel = (priority, { pill = false } = {}) =>
@@ -27,7 +27,7 @@ FC.ui = (() => {
   const DdayPill = (item, { withDate = false } = {}) => {
     if (item.status === '종결') return '<span class="dday dday--done">처리 완료</span>';
     const d = store.dday(item);
-    const text = d < 0 ? `기한 초과 D+${-d}` : d === 0 ? 'D-Day' : `D-${d}`;
+    const text = d < 0 ? `기한 지남 D+${-d}` : d === 0 ? '오늘까지' : `D-${d}`;
     const tone = d < 0 || (withDate && d <= 3) ? 'over' : d <= 3 ? 'soon' : 'later';
     const date = withDate ? ` · ${store.mmdd(item.due)}(${store.weekday(item.due)})까지` : '';
     return `<span class="dday dday--${tone}">${withDate ? icon('clock', 14, 2) : ''}${text}${date}</span>`;
@@ -50,13 +50,13 @@ FC.ui = (() => {
       <div class="card__main">
         <div class="card__text">
           <div class="card__title">${esc(item.title)}</div>
-          <div class="card__meta">${esc(item.site)}<br>${item.trade} · ${esc(item.loc)}</div>
+          <div class="card__meta">${item.trade}에게 부탁</div>
         </div>
-        <div class="card__thumb" role="img" aria-label="${item.thumb ? '현장 사진 썸네일' : '사진 없음'}">${Thumbnail(item.thumb)}</div>
+        <div class="card__thumb" role="img" aria-label="${item.thumb ? '사진 썸네일' : '사진 없음'}">${Thumbnail(item.thumb)}</div>
       </div>
       <div class="card__bottom">
         ${StatusBadge(item.status)}${DdayPill(item)}
-        <span class="card__who">${esc(item.who)} · ${store.mmdd(item.regDate)} 등록</span>
+        <span class="card__who">${esc(item.who)} · ${store.mmdd(item.regDate)}</span>
       </div>
     </a>`;
 
@@ -78,7 +78,7 @@ FC.ui = (() => {
   const ProgressBar = ({ done, total, label }) => `
     <div class="progress${done === total ? ' is-complete' : ''}">
       <div class="progress__label">${label}</div>
-      <div class="progress__track" role="progressbar" aria-label="필수 항목 진행률" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}">
+      <div class="progress__track" role="progressbar" aria-label="입력 진행률" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}">
         <div class="progress__fill" style="width:${Math.round((done / total) * 100)}%"></div>
       </div>
     </div>`;
@@ -93,7 +93,17 @@ FC.ui = (() => {
       <input type="checkbox" ${checked ? 'checked' : ''} data-field="${field}" data-value="${label}" data-key="${field}-${label}">${label}
     </label>`;
 
-  return { StatusBadge, PriorityLabel, DdayPill, FilterChip, IssueCard, BottomCtaBar, TextField, ProgressBar, Toggle, Checkbox };
+  /* 하단 탭: 부탁 · 내 할 일 · 알림 · 마이 */
+  const TabBar = (current) => {
+    const tabs = [['list', '부탁', 'issues'], ['mine', '내 할 일', 'tasks'], ['alerts', '알림', 'bell'], ['me', '마이', 'user']];
+    const badge = { mine: store.mine().length, alerts: store.unreadCount() };
+    return `<nav class="tabbar" aria-label="하단 탭">${tabs.map(([key, label, ic]) => {
+      const on = key === current;
+      return `<a href="#/${key}" ${on ? 'aria-current="page"' : ''}>${icon(ic, 24, on ? 2 : 1.75)}${label}${badge[key] && !on ? `<span class="tabbar__badge" aria-label="${badge[key]}개">${badge[key]}</span>` : ''}</a>`;
+    }).join('')}</nav>`;
+  };
+
+  return { StatusBadge, PriorityLabel, DdayPill, FilterChip, IssueCard, BottomCtaBar, TextField, ProgressBar, Toggle, Checkbox, TabBar };
 })();
 
 FC.screens = {};

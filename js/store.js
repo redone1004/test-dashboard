@@ -6,6 +6,7 @@ FC.store = (() => {
   const STATUSES = ['접수', '대응중', '완료보고', '종결', '반려'];
   const PRIORITIES = ['긴급', '보통', '낮음'];
   const PENDING = ['접수', '대응중', '반려'];
+  const REPORT_TYPES = ['했어요', '일정 바꿔줘요', '안 해도 돼요'];
 
   const state = {
     items: null,  // null = 불러오는 중
@@ -28,7 +29,7 @@ FC.store = (() => {
   const dday = (item) => Math.round((parse(item.due) - parse(today())) / 86400000);
   const clock = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const now = () => `${mmdd(today())} ${clock()}`;
-  const event = (type, text) => ({ type, time: now(), text, at: Date.now() });
+  const event = (type, text) => ({ type, time: now(), text, at: Date.now(), by: FC.role.get() || '' });
 
   /* DB의 값은 누가 어떻게 넣었을지 모르므로 화면에 쓰기 전에 형식을 맞춤 */
   const str = (v) => (typeof v === 'string' ? v : '');
@@ -54,16 +55,13 @@ FC.store = (() => {
     doneDate: str(doc.doneDate),
     thumb: image(doc.thumb),
     photoCount: Number(doc.photoCount) || 0,
-    drawings: arr(doc.drawings).map((d) => ({ no: str(d.no), rev: str(d.rev) })),
-    history: arr(doc.history).map((h) => ({ type: str(h.type), time: str(h.time), text: str(h.text), at: Number(h.at) || 0 })),
+    history: arr(doc.history).map((h) => ({ type: str(h.type), time: str(h.time), text: str(h.text), at: Number(h.at) || 0, by: str(h.by) })),
     draft: doc.draft || null,
     report: doc.report ? normalizeReport(doc.report) : null,
   });
 
   const normalizeReport = (r) => ({
-    type: str(r.type), text: str(r.text), drawNo: str(r.drawNo), rev: str(r.rev), date: str(r.date), at: str(r.at),
-    files: arr(r.files).map((f) => ({ name: str(f.name), size: str(f.size) })),
-    trades: r.trades || {},
+    type: str(r.type), text: str(r.text), date: str(r.date), at: str(r.at),
     notify: !!r.notify,
     targets: arr(r.targets).map(str),
   });
@@ -77,6 +75,32 @@ FC.store = (() => {
   const isPending = (x) => PENDING.includes(x.status);
   const isSoon = (x) => isPending(x) && dday(x) <= 3;
   const canReport = (x) => x.status === '대응중' || x.status === '반려';
+
+  /* ---------- 내 할 일 · 알림 (역할 기준) ---------- */
+  const byDue = (a, b) => dday(a) - dday(b);
+  const mine = () => (state.items || []).filter((x) => x.trade === FC.role.get() && isPending(x)).sort(byDue);
+  const requested = () => (state.items || []).filter((x) => x.who === FC.role.get() && x.status !== '종결').sort(byDue);
+
+  /* 내가 받는 사람이거나 요청자인 글의 움직임 중, 내가 한 게 아닌 것 */
+  const alerts = () => {
+    const name = FC.role.get();
+    const out = [];
+    (state.items || []).forEach((x) => {
+      const involved = x.trade === name || x.who === name || (x.report?.notify && x.report.targets.includes(name));
+      if (involved) x.history.forEach((h) => { if (h.by !== name) out.push({ item: x, h }); });
+    });
+    return out.sort((a, b) => b.h.at - a.h.at).slice(0, 40);
+  };
+  const unreadCount = () => { const seen = FC.role.seen(); return alerts().filter((a) => a.h.at > seen).length; };
+
+  /* 관리자 모드(왕)에서만 삭제 */
+  async function deleteIssue(id) {
+    if (!FC.role.isAdmin()) throw new Error('관리자 모드가 꺼져 있어요.');
+    await FC.db.deleteIssue(id);
+    if (state.items) state.items = state.items.filter((x) => x.id !== id);
+    delete state.photos[id];
+    delete state.drafts[id];
+  }
 
   function matches(x, filter) {
     if (filter === 'all') return true;
@@ -101,12 +125,12 @@ FC.store = (() => {
 
   /* ---------- 지적 등록 ---------- */
   function getForm() {
-    state.form ||= { title: '', site: '', trade: FC.TRADES[0], loc: '', priority: '보통', due: '', who: '', desc: '', drawNo: '', rev: '', photos: [] };
+    state.form ||= { title: '', trade: FC.TRADES[0], priority: '보통', due: today(), who: FC.role.get() || '', desc: '', photos: [] };
     return state.form;
   }
 
   function formRequirements(f) {
-    const list = [['제목', f.title], ['현장', f.site], ['위치', f.loc], ['기한', f.due], ['지적자', f.who], ['지적 내용', f.desc]];
+    const list = [['제목', f.title], ['요청자', f.who], ['처리 기한', f.due], ['부탁 내용', f.desc]];
     const missing = list.filter(([, v]) => !v.trim()).map(([k]) => k);
     return { done: list.length - missing.length, total: list.length, ready: !missing.length, missing };
   }
@@ -114,11 +138,11 @@ FC.store = (() => {
   async function createIssue() {
     const f = getForm();
     const data = {
-      title: f.title.trim(), site: f.site.trim(), trade: f.trade, loc: f.loc.trim(), priority: f.priority,
+      title: f.title.trim(), site: '', trade: f.trade, loc: '', priority: f.priority,
       due: f.due, who: f.who.trim(), desc: f.desc.trim(), status: '접수', assignee: FC.CONFIG.userName,
       regDate: today(), regTime: clock(),
-      drawings: f.drawNo.trim() ? [{ no: f.drawNo.trim(), rev: f.rev.trim() }] : [],
-      history: [event('received', `${f.who.trim()}의 지적이 등록되었습니다.`)],
+      drawings: [],
+      history: [event('received', `${f.who.trim()}의 부탁이 등록되었어요.`)],
       photoCount: f.photos.length,
       thumb: f.photos.length ? await FC.image.shrink(f.photos[0], 160) : '',
     };
@@ -137,13 +161,28 @@ FC.store = (() => {
 
   async function startWork(id) {
     const patch = await FC.db.transition(id, (data) => (data.status === '접수'
-      ? { status: '대응중', history: [...arr(data.history), event('started', `${FC.CONFIG.userName}님이 대응을 시작했습니다.`)] }
+      ? { status: '대응중', history: [...arr(data.history), event('started', `${FC.CONFIG.userName}님이 부탁을 시작했어요.`)] }
       : null));
     if (patch) apply(id, patch);
     return !!patch;
   }
 
-  const addComment = (id, text) => FC.db.addHistory(id, event('comment', `${FC.CONFIG.userName}: ${text}`));
+  /* 요청자(또는 왕)가 '다 했어요'를 확인: 완료보고 → 종결 / 반려 */
+  const canConfirm = (x) => x.status === '완료보고' && (x.who === FC.role.get() || FC.role.isKing());
+
+  async function review(id, accept, reason = '') {
+    const name = FC.CONFIG.userName;
+    const patch = await FC.db.transition(id, (data) => {
+      if (data.status !== '완료보고') return null;
+      return accept
+        ? { status: '종결', doneDate: today(), history: [...arr(data.history), event('closed', `${name}님이 확인했어요. 고마워요!`)] }
+        : { status: '반려', history: [...arr(data.history), event('rejected', `${name}님이 다시 부탁했어요.${reason ? ` (${reason})` : ''}`)] };
+    });
+    if (patch) apply(id, patch);
+    return !!patch;
+  }
+
+  const addComment =(id, text) => FC.db.addHistory(id, event('comment', `${FC.CONFIG.userName}: ${text}`));
 
   async function loadPhotos(id) {
     const photos = await FC.db.getPhotos(id);
@@ -154,20 +193,14 @@ FC.store = (() => {
   function getDraft(id) {
     if (state.drafts[id]) return state.drafts[id];
     const item = find(id);
-    const drawing = item.drawings[0];
-    const nextRev = /^[A-Ya-y]$/.test(drawing?.rev) ? String.fromCharCode(drawing.rev.charCodeAt(0) + 1) : '';
     const saved = item.draft || {};
     const draft = {
-      type: str(saved.type) || '도면 수정',
+      type: REPORT_TYPES.includes(saved.type) ? saved.type : '했어요',
       text: str(saved.text),
-      drawNo: saved.drawNo ?? drawing?.no ?? '',
-      rev: saved.rev ?? nextRev,
-      files: arr(saved.files).map((f) => ({ name: str(f.name), size: str(f.size) })),
-      photos: { before: null, after: null },
-      trades: Object.fromEntries(FC.TRADES.map((t) => [t, saved.trades ? !!saved.trades[t] : t === item.trade])),
+      photos: { action: null },
       notify: saved.notify ?? true,
-      targets: saved.targets ? arr(saved.targets).map(str) : ['감리'],
-      date: str(saved.date),
+      targets: saved.targets ? arr(saved.targets).map(str) : [FC.TRADES[0]],
+      date: str(saved.date) || today(),
       summaryOpen: false,
       phraseOpen: false,
       saved: false,
@@ -177,8 +210,7 @@ FC.store = (() => {
     return draft;
   }
 
-  const draftValues = ({ type, text, drawNo, rev, files, trades, notify, targets, date }) =>
-    ({ type, text, drawNo, rev, files, trades, notify, targets, date });
+  const draftValues = ({ type, text, notify, targets, date }) => ({ type, text, notify, targets, date });
 
   async function saveDraft(id) {
     const values = draftValues(getDraft(id));
@@ -186,12 +218,8 @@ FC.store = (() => {
     apply(id, { draft: values });
   }
 
-  const needsDrawing = (d) => d.type === '도면 수정' || d.type === '설계 변경';
-
   function requirements(d) {
-    const list = [['조치 유형', !!d.type], ['조치 내용', d.text.trim().length >= 10]];
-    if (needsDrawing(d)) list.push(['수정 도면', d.files.length > 0]);
-    list.push(['반영일', !!d.date]);
+    const list = [['처리 방법', !!d.type], ['날짜', !!d.date]]; // 처리 내용은 선택
     const done = list.filter((r) => r[1]).length;
     return { done, total: list.length, ready: done === list.length, missing: list.filter((r) => !r[1]).map((r) => r[0]) };
   }
@@ -201,7 +229,7 @@ FC.store = (() => {
     if (!requirements(draft).ready) return false;
     const report = { ...draftValues(draft), at: now() };
     const patch = await FC.db.transition(id, (data) => (canReport(data)
-      ? { status: '완료보고', report, history: [...arr(data.history), event('reported', `${FC.CONFIG.userName}님이 완료보고를 제출했습니다.`)] }
+      ? { status: '완료보고', report, history: [...arr(data.history), event('reported', `${FC.CONFIG.userName}님이 다 했다고 알렸어요.`)] }
       : null), draft.photos);
     if (!patch) return false;
     apply(id, { ...patch, draft: null });
@@ -212,8 +240,9 @@ FC.store = (() => {
 
   return {
     state, setItems, find, today, addDays, mmdd, weekday, dday, isPending, isSoon, canReport, matches, visibleItems,
+    mine, requested, alerts, unreadCount, deleteIssue, canConfirm, review,
     getForm, formRequirements, createIssue, startWork, addComment, loadPhotos,
-    getDraft, saveDraft, needsDrawing, requirements, submit,
+    getDraft, saveDraft, requirements, submit,
   };
 })();
 
